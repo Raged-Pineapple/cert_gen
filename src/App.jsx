@@ -20,30 +20,40 @@ function App() {
   const [projectTitle, setProjectTitle] = useState('');
 
   const renderTaskRef = useRef(null);
+  const isRenderingRef = useRef(false);
 
   const renderPdf = useCallback(async (signal) => {
+    // Prevent concurrent renders on the same canvas
+    if (isRenderingRef.current) {
+      console.log('[CertGen] Render already in progress, skipping.');
+      return;
+    }
+
     try {
+      isRenderingRef.current = true;
       console.log('[CertGen] Starting PDF load...');
 
       // Cancel any previous render task
       if (renderTaskRef.current) {
-        renderTaskRef.current.cancel();
+        try {
+          renderTaskRef.current.cancel();
+        } catch (e) { /* ignore */ }
         renderTaskRef.current = null;
       }
 
       const loadingTask = pdfjsLib.getDocument('/certificate.pdf');
       const pdf = await loadingTask.promise;
 
-      if (signal?.aborted) return;
+      if (signal?.aborted) { isRenderingRef.current = false; return; }
       console.log('[CertGen] PDF loaded, pages:', pdf.numPages);
 
       const page = await pdf.getPage(1);
 
-      if (signal?.aborted) return;
+      if (signal?.aborted) { isRenderingRef.current = false; return; }
       console.log('[CertGen] Page 1 loaded');
 
       // Use a fixed desired display width
-      const desiredWidth = Math.min(window.innerWidth - 40, 1000);
+      const desiredWidth = Math.min(window.innerWidth - 20, 1000);
 
       const viewport = page.getViewport({ scale: 1 });
       const displayWidth = desiredWidth;
@@ -51,12 +61,13 @@ function App() {
 
       setDimensions({ width: displayWidth, height: displayHeight });
 
-      // Render at 2x for crispness, then CSS scales it down
-      const scale = (displayWidth / viewport.width) * 2;
+      // Render at 2x for crispness on desktop, 1x on mobile for performance
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      const scale = (displayWidth / viewport.width) * pixelRatio;
       const scaledViewport = page.getViewport({ scale });
 
       const canvas = canvasRef.current;
-      if (!canvas || signal?.aborted) return;
+      if (!canvas || signal?.aborted) { isRenderingRef.current = false; return; }
 
       const context = canvas.getContext('2d');
       canvas.width = scaledViewport.width;
@@ -72,16 +83,18 @@ function App() {
 
       await task.promise;
 
-      if (signal?.aborted) return;
+      if (signal?.aborted) { isRenderingRef.current = false; return; }
       console.log('[CertGen] Render complete!');
       setPdfLoaded(true);
     } catch (err) {
       if (err.name === 'RenderingCancelledException') {
         console.log('[CertGen] Previous render cancelled (expected).');
-        return;
+      } else {
+        console.error('[CertGen] PDF render error:', err);
+        setLoadError(err.message || 'Failed to load PDF');
       }
-      console.error('[CertGen] PDF render error:', err);
-      setLoadError(err.message || 'Failed to load PDF');
+    } finally {
+      isRenderingRef.current = false;
     }
   }, []);
 
@@ -89,17 +102,28 @@ function App() {
     const controller = new AbortController();
     renderPdf(controller.signal);
 
+    let resizeTimeout;
     const handleResize = () => {
-      renderTaskRef.current?.cancel();
-      renderTaskRef.current = null;
-      renderPdf(controller.signal);
+      clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(() => {
+        if (renderTaskRef.current) {
+          try { renderTaskRef.current.cancel(); } catch (e) { /* ignore */ }
+          renderTaskRef.current = null;
+        }
+        isRenderingRef.current = false;
+        renderPdf(controller.signal);
+      }, 300);
     };
     window.addEventListener('resize', handleResize);
 
     return () => {
       controller.abort();
-      renderTaskRef.current?.cancel();
-      renderTaskRef.current = null;
+      clearTimeout(resizeTimeout);
+      if (renderTaskRef.current) {
+        try { renderTaskRef.current.cancel(); } catch (e) { /* ignore */ }
+        renderTaskRef.current = null;
+      }
+      isRenderingRef.current = false;
       window.removeEventListener('resize', handleResize);
     };
   }, [renderPdf]);
@@ -178,7 +202,6 @@ function App() {
         ref={containerRef}
         style={{
           width: dimensions.width ? `${dimensions.width}px` : 'auto',
-          height: dimensions.height ? `${dimensions.height}px` : 'auto',
           '--pdf-width': `${dimensions.width || 1000}px`
         }}
       >
