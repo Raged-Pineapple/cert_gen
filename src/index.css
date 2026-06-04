@@ -1,0 +1,148 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap');
+
+:root {
+  --bg-color: #0f172a;
+  --text-color: #f8fafc;
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+#root {
+  width: 100%;
+}
+
+.app-container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.header h1 {
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin: 0 0 0.5rem 0;
+  background: linear-gradient(135deg, #60a5fa, #a78bfa);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.header p {
+  color: #94a3b8;
+  margin-bottom: 1.5rem;
+}
+
+.download-btn {
+  background: linear-gradient(135deg, var(--accent), #8b5cf6);
+  color: white;
+  border: none;
+  padding: 0.75rem 1.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+}
+
+.download-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(59, 130, 246, 0.6);
+}
+
+.download-btn:active {
+  transform: translateY(1px);
+}
+
+/* PDF container - position: relative so inputs are positioned relative to it */
+.pdf-wrapper {
+  position: relative;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  border-radius: 8px;
+  overflow: visible;
+  /* Width and height will be set inline by JS */
+}
+
+.pdf-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Base styles for certificate inputs */
+.cert-input {
+  position: absolute;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  font-family: 'Times New Roman', Times, serif;
+  color: #1a1a1a;
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+  transition: background 0.2s, border 0.2s;
+  line-height: 1;
+  font-size: calc(var(--pdf-width) * 0.021);
+  height: calc(var(--pdf-width) * 0.025);
+}
+
+.cert-input:focus {
+  outline: none;
+  background: rgba(255, 255, 200, 0.3);
+  border-bottom: 2px solid rgba(59, 130, 246, 0.5);
+}
+
+.cert-input::placeholder {
+  color: rgba(0, 0, 0, 0.35);
+  font-style: italic;
+}
+
+/* Positioning coordinates — percentages relative to the rendered PDF canvas.
+   These are measured from the top-left corner of the canvas.
+   The certificate text reads:
+   Line 1: "This is to certify that Mr./Ms. ............., a student of 2nd Semester"
+   Line 2: "........................has actively participated in Inventra-2026 and presented the project"
+   Line 3: "titled .........................................................................................."
+*/
+
+.name-input {
+  top: 55.5%;
+  left: 35%;
+  width: 30%;
+}
+
+.branch-input {
+  top: 61.1%;
+  left: 5.5%;
+  width: 17.5%;
+}
+
+.title-input {
+  top: 66.8%;
+  left: 11%;
+  width: 78%;
+}
